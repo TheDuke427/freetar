@@ -11,26 +11,105 @@
   wrap.replaceWith(msg);
 })();
 
-/* click a chord in the tab to see its diagram */
+/* chord diagrams: SVG renderer, "Show chords" grid, click-a-chord popup */
 (function () {
+  const dataEl = document.getElementById("ft-chords");
+  if (!dataEl) return;
+
+  let chords = {};
+  try { chords = JSON.parse(dataEl.textContent) || {}; } catch (e) { chords = {}; }
+
+  function svg(v) {
+    // UG lists strings high e first; flip so the low E is on the left
+    const frets = v.frets.map(Number).reverse();
+    const fingers = (v.fingers || []).map(Number).reverse();
+    const n = frets.length;
+    const bars = (v.listCapos || []).map((b) => ({
+      fret: Number(b.fret),
+      finger: Number(b.finger),
+      from: n - 1 - Number(b.lastString),
+      to: n - 1 - Number(b.startString),
+    }));
+
+    const fretted = frets.filter((f) => f > 0);
+    const maxF = fretted.length ? Math.max(...fretted) : 1;
+    const base = Number(v.fret) > 0 ? Number(v.fret) : (fretted.length ? Math.min(...fretted) : 1);
+    const rows = Math.max(4, maxF - base + 1);
+
+    const SP = 14, FH = 18, L = 34, T = 24, R = 7;
+    const gridW = (n - 1) * SP;
+    const W = L + gridW + 12;
+    const H = T + rows * FH + 6;
+    const x = (c) => L + c * SP;
+    const y = (f) => T + (f - base + 0.5) * FH;
+
+    let s = "";
+    s += base === 1
+      ? `<rect class="nut" x="${L}" y="${T - 3}" width="${gridW}" height="4"/>`
+      : `<line class="line" x1="${L}" y1="${T}" x2="${L + gridW}" y2="${T}"/>`;
+    for (let r = 1; r <= rows; r++) {
+      s += `<line class="line" x1="${L}" y1="${T + r * FH}" x2="${L + gridW}" y2="${T + r * FH}"/>`;
+    }
+    for (let c = 0; c < n; c++) {
+      s += `<line class="line" x1="${x(c)}" y1="${T}" x2="${x(c)}" y2="${T + rows * FH}"/>`;
+    }
+    if (base > 1) {
+      s += `<text class="lbl" x="${L - R - 4}" y="${y(base)}" dy=".35em">${base}fr</text>`;
+    }
+
+    // muted (x) and open (o) markers above the nut
+    frets.forEach((f, c) => {
+      const my = T - 11;
+      if (f < 0) s += `<path class="mark" d="M${x(c) - 3.5} ${my - 3.5}l7 7m0 -7l-7 7"/>`;
+      else if (f === 0) s += `<circle class="mark" cx="${x(c)}" cy="${my}" r="3.5"/>`;
+    });
+
+    // barres
+    bars.forEach((b) => {
+      if (b.fret < base || b.to < b.from) return;
+      const w = (b.to - b.from) * SP + 2 * R;
+      s += `<rect class="dot" x="${x(b.from) - R}" y="${y(b.fret) - R}" width="${w}" height="${2 * R}" rx="${R}"/>`;
+      if (b.finger > 0) s += `<text class="num" x="${x(b.from)}" y="${y(b.fret)}" dy=".35em">${b.finger}</text>`;
+    });
+
+    // fretted notes the barre does not already cover
+    frets.forEach((f, c) => {
+      if (f <= 0 || f < base) return;
+      if (bars.some((b) => b.fret === f && c >= b.from && c <= b.to)) return;
+      s += `<circle class="dot" cx="${x(c)}" cy="${y(f)}" r="${R}"/>`;
+      if (fingers[c] > 0) s += `<text class="num" x="${x(c)}" y="${y(f)}" dy=".35em">${fingers[c]}</text>`;
+    });
+
+    return `<svg class="ft-dia" viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+  }
+
+  // "Show chords" grid: first fingering of every chord in the tab
+  const grid = document.querySelector("#chordVisuals .d-grid");
+  if (grid) {
+    grid.innerHTML = "";
+    grid.style.gridGap = "1.25rem";
+    grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(110px, 1fr))";
+    Object.keys(chords).forEach((name) => {
+      const v = chords[name] && chords[name][0];
+      if (!v || !Array.isArray(v.frets)) return;
+      const item = document.createElement("div");
+      item.className = "text-center";
+      item.innerHTML = '<div class="fw-semibold mb-1"></div>' + svg(v);
+      item.firstChild.textContent = name;
+      grid.appendChild(item);
+    });
+  }
+
+  // click a chord in the tab to see its diagram
   if (!document.querySelector(".tab")) return;
 
   let pop = null;
   let current = null;
-  let diagramMap = null;
+  let variants = [];
+  let idx = 0;
+  let shownName = "";
 
   const clean = (s) => (s || "").replace(/\u00a0/g, " ").trim();
-
-  function diagrams() {
-    if (!diagramMap) {
-      diagramMap = {};
-      document.querySelectorAll("#chordVisuals .d-grid > div").forEach((el) => {
-        const name = clean(el.firstElementChild && el.firstElementChild.textContent);
-        if (name) diagramMap[name] = el;
-      });
-    }
-    return diagramMap;
-  }
 
   // original = name as written in the tab, before any transposing
   function chordName(el, original) {
@@ -65,31 +144,53 @@
     current = null;
   }
 
+  function draw() {
+    pop.innerHTML =
+      '<div class="ft-pop-head"><strong></strong>' +
+      (variants.length > 1
+        ? '<span class="ft-pop-nav">' +
+          '<button type="button" data-step="-1" aria-label="Previous fingering">&lsaquo;</button>' +
+          "<span>" + (idx + 1) + "/" + variants.length + "</span>" +
+          '<button type="button" data-step="1" aria-label="Next fingering">&rsaquo;</button></span>'
+        : "") +
+      "</div>" + svg(variants[idx]);
+    pop.querySelector("strong").textContent = shownName;
+    place();
+  }
+
   function open(el) {
     close();
     const shown = chordName(el, false);
     const orig = chordName(el, true);
-    const transposed = shown !== orig;
-    const src = transposed ? null : diagrams()[orig];
+    const list = shown === orig && Array.isArray(chords[orig])
+      ? chords[orig].filter((v) => v && Array.isArray(v.frets))
+      : [];
 
     pop = document.createElement("div");
     pop.className = "ft-chord-pop";
     pop.setAttribute("role", "dialog");
-
-    if (src) {
-      pop.appendChild(src.cloneNode(true));
-    } else {
-      const note = document.createElement("div");
-      note.className = "ft-note";
-      note.textContent = transposed
-        ? shown + ": no diagram while transposed"
-        : shown + ": no diagram available";
-      pop.appendChild(note);
-    }
-
+    pop.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("button[data-step]");
+      if (!b) return;
+      idx = (idx + Number(b.dataset.step) + variants.length) % variants.length;
+      draw();
+    });
     document.body.appendChild(pop);
     current = el;
-    place();
+    shownName = shown;
+
+    if (list.length) {
+      variants = list;
+      idx = 0;
+      draw();
+    } else {
+      pop.innerHTML = '<div class="ft-note"></div>';
+      pop.firstChild.textContent = shown !== orig
+        ? shown + ": no diagram while transposed"
+        : shown + ": no diagram available";
+      place();
+    }
   }
 
   document.addEventListener("click", (e) => {

@@ -145,3 +145,18 @@ details summary { cursor: pointer; }
   color: var(--bs-secondary-color);
 }
 @media print { .ft-chord-pop { display: none; } }
+
+/* chord diagrams */
+.ft-dia { display: block; width: 100%; height: auto; color: var(--bs-body-color); }
+.ft-dia .nut  { fill: currentColor; }
+.ft-dia .line { stroke: currentColor; stroke-opacity: 0.45; fill: none; }
+.ft-dia .mark { stroke: currentColor; stroke-width: 1.4; fill: none; }
+.ft-dia .dot  { fill: var(--ft-chord); }
+.ft-dia .num  { fill: var(--bs-body-bg); font: 700 10px system-ui, sans-serif; text-anchor: middle; }
+.ft-dia .lbl  { fill: currentColor; opacity: 0.7; font: 10px system-ui, sans-serif; text-anchor: end; }
+#chordVisuals .ft-dia { max-width: 130px; margin: 0 auto; }
+
+.ft-chord-pop { width: 170px; }
+.ft-pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+.ft-pop-nav { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; color: var(--bs-secondary-color); }
+.ft-pop-nav button { border: 0; background: none; color: inherit; font-size: 1.3rem; line-height: 1; padding: 0 0.4rem; cursor: pointer; }
