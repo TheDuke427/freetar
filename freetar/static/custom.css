@@ -124,3 +124,24 @@ details summary { cursor: pointer; }
   #results td:last-child { grid-column: 4; grid-row: 1 / 4; }
   .favorite { font-size: 1.6rem; padding: 0.25rem 0.5rem; }
 }
+
+/* chord popup */
+.tab .chord { cursor: pointer; }
+.tab .chord:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ft-chord-pop {
+  position: absolute;
+  z-index: 1050;
+  width: 150px;
+  padding: 0.5rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--ft-radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.ft-chord-pop .table { margin-bottom: 0; }
+.ft-chord-pop .ft-note {
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+}
+@media print { .ft-chord-pop { display: none; } }
