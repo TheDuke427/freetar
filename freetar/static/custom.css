@@ -75,3 +75,52 @@ a:hover { text-decoration: underline; }
 }
 
 .tab { overflow-x: auto; }
+
+/* ---- search results and favorites ---- */
+#results td.artist a { color: var(--bs-secondary-color); }
+#results td.song a { font-weight: 600; }
+#results td.rating, #results td.type {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.pagination {
+  --bs-pagination-color: var(--bs-body-color);
+  --bs-pagination-active-bg: var(--ft-accent);
+  --bs-pagination-active-border-color: var(--ft-accent);
+  --bs-pagination-active-color: #000;
+  margin: 1.5rem 0;
+}
+
+details { margin: 2rem 0; color: var(--bs-secondary-color); }
+details summary { cursor: pointer; }
+
+.ft-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--bs-secondary-color);
+}
+
+/* phones: rows become cards */
+@media (max-width: 767.98px) {
+  #results thead { display: none; }
+  #results, #results tbody { display: block; }
+  #results tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    column-gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--ft-radius);
+  }
+  #results td { display: block; padding: 0; border: 0; }
+  #results td.song   { grid-column: 1 / 4; grid-row: 1; font-size: 1.05rem; }
+  #results td.artist { grid-column: 1 / 4; grid-row: 2; }
+  #results td.rating { grid-column: 1; grid-row: 3; }
+  #results td.type   { grid-column: 2; grid-row: 3; }
+  #results td:last-child { grid-column: 4; grid-row: 1 / 4; }
+  .favorite { font-size: 1.6rem; padding: 0.25rem 0.5rem; }
+}
