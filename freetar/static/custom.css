@@ -171,3 +171,8 @@ details summary { cursor: pointer; }
   color: var(--bs-secondary-color);
 }
 .ft-sortbar select { width: auto; }
+
+/* logo in the navbar */
+.navbar-brand { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ft-logo { width: 28px; height: 28px; object-fit: contain; }
+@media (max-width: 400px) { .ft-brand-text { display: none; } }
