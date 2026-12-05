@@ -204,3 +204,82 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   window.addEventListener("resize", place);
 })();
+
+/* favorites sync with the server */
+(function () {
+  const KEY = "favorites";
+  const readLocal = () => {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+  };
+  const keysOf = (o) => Object.keys(o).sort().join("\n");
+  const api = (method, url, body) => fetch(url || "/api/favorites", {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+
+  // starring or unstarring: custom.js has already updated localStorage by now
+  document.querySelectorAll(".favorite").forEach((el) => {
+    el.addEventListener("click", () => {
+      const url = el.getAttribute("data-url");
+      const favs = readLocal();
+      const req = url in favs
+        ? api("POST", null, favs[url])
+        : api("DELETE", "/api/favorites?url=" + encodeURIComponent(url));
+      req.catch(() => {});
+    });
+  });
+
+  // the stock import replaces localStorage then reloads; mark it so that import wins once
+  if (typeof window.importFavorites === "function") {
+    const orig = window.importFavorites;
+    window.importFavorites = function (input) {
+      if (input && input.files && input.files[0]) sessionStorage.setItem("ft_import", "1");
+      return orig.call(this, input);
+    };
+  }
+
+  async function sync() {
+    let server;
+    try {
+      const r = await api("GET");
+      if (!r.ok) return;
+      server = await r.json();
+    } catch (e) { return; }
+
+    const local = readLocal();
+    let result = server;
+
+    if (sessionStorage.getItem("ft_import")) {
+      sessionStorage.removeItem("ft_import");
+      let imported = null;
+      try { imported = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      if (imported && typeof imported === "object" && !Array.isArray(imported)) {
+        const r = await api("PUT", null, imported);
+        if (!r.ok) return;
+        result = imported;
+      }
+    } else if (!localStorage.getItem("ft_fav_synced")) {
+      // first sync from this browser: merge, server entries win
+      result = Object.assign({}, local, server);
+      if (Object.keys(result).length !== Object.keys(server).length) {
+        const r = await api("PUT", null, result);
+        if (!r.ok) return;
+      }
+    }
+    localStorage.setItem("ft_fav_synced", "1");
+
+    if (keysOf(result) !== keysOf(local)) {
+      localStorage.setItem(KEY, JSON.stringify(result));
+      if (!sessionStorage.getItem("ft_reloaded")) {
+        sessionStorage.setItem("ft_reloaded", "1");
+        location.reload();
+      }
+    } else {
+      sessionStorage.removeItem("ft_reloaded");
+    }
+  }
+
+  sync().catch(() => {});
+})();

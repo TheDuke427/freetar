@@ -1,9 +1,11 @@
+import json
 import logging
+import threading
 import waitress
 import sys
 import os
 from pathlib import Path
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 from flask_caching import Cache
 from flask_minify import Minify
 
@@ -100,6 +102,70 @@ def show_tab2(tabid: int):
     return render_template("tab.html",
                            tab=tab,
                            title=f"{tab.artist_name} - {tab.song_name}")
+
+
+FAV_DIR = Path(os.environ.get("FREETAR_DATA_DIR", "/data"))
+FAV_FILE = FAV_DIR / "favorites.json"
+FAV_MAX_BYTES = 1_000_000
+fav_lock = threading.Lock()
+
+
+def _fav_response(data, status=200):
+    resp = jsonify(data)
+    resp.status_code = status
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+def _read_favs():
+    try:
+        data = json.loads(FAV_FILE.read_text())
+    except FileNotFoundError:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError("favorites file is not a JSON object")
+    return data
+
+
+def _write_favs(favs):
+    FAV_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = FAV_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(favs, indent=1, sort_keys=True))
+    os.replace(tmp, FAV_FILE)
+
+
+def _valid_favs(data):
+    return (isinstance(data, dict)
+            and len(data) <= 5000
+            and all(isinstance(k, str) and isinstance(v, dict) for k, v in data.items()))
+
+
+@app.route("/api/favorites", methods=["GET", "PUT", "POST", "DELETE"])
+def favorites_api():
+    if (request.content_length or 0) > FAV_MAX_BYTES:
+        return _fav_response({"error": "payload too large"}, 413)
+    try:
+        with fav_lock:
+            if request.method == "GET":
+                return _fav_response(_read_favs())
+            if request.method == "PUT":
+                favs = request.get_json(silent=True)
+                if not _valid_favs(favs):
+                    return _fav_response({"error": "expected an object of favorites"}, 400)
+            elif request.method == "POST":
+                item = request.get_json(silent=True)
+                if not isinstance(item, dict) or not isinstance(item.get("tab_url"), str):
+                    return _fav_response({"error": "expected a favorite with tab_url"}, 400)
+                favs = _read_favs()
+                favs[item["tab_url"]] = item
+            else:
+                favs = _read_favs()
+                favs.pop(request.args.get("url", ""), None)
+            _write_favs(favs)
+            return _fav_response({"ok": True, "count": len(favs)})
+    except Exception:
+        logger.exception("favorites API failed")
+        return _fav_response({"error": "server error"}, 500)
 
 
 @app.route("/about")
