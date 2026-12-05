@@ -193,8 +193,27 @@ function initialise_transpose() {
             new_index += 12;
         }
 
-        // TODO: Decide on sharp, flat, or natural
-        return noteNames[new_index][0];
+        // keep the tab's own spelling: flats stay flats, sharps stay sharps,
+        // and plain notes follow whatever the rest of the tab uses
+        const names = noteNames[new_index];
+        if (!names[0].includes("#")) return names[0];
+        const flat = note.includes("b") || (!note.includes("#") && preferFlats(transpose_value));
+        return flat ? names[1] : names[0];
+    }
+
+    let flatCount = null;
+    let sharpCount = 0;
+    function preferFlats(steps) {
+        if (flatCount === null) {
+            flatCount = 0;
+            document.querySelectorAll(".tab .chord-root, .tab .chord-bass").forEach((el) => {
+                const o = (el.getAttribute("data-original") || "").trim();
+                if (o.includes("#")) sharpCount++;
+                else if (o.length > 1 && o.endsWith("b")) flatCount++;
+            });
+        }
+        if (flatCount !== sharpCount) return flatCount > sharpCount;
+        return steps < 0;
     }
 }
 

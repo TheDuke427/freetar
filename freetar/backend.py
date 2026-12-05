@@ -1,5 +1,7 @@
+import hashlib
 import json
 import logging
+import re
 import threading
 import waitress
 import sys
@@ -61,6 +63,33 @@ def export_variables():
     return {
         'version': get_version(),
     }
+
+
+_STATIC_REF = re.compile(rb"""((?:src|href)=["']?)(/static/[^"'\s>?]+)(?=["'\s>])""")
+_static_v = None
+
+
+def static_version():
+    """Short hash of everything under static/, so changed files get new URLs."""
+    global _static_v
+    if _static_v is None or app.debug:
+        h = hashlib.sha1()
+        root = Path(app.static_folder)
+        for f in sorted(root.rglob("*")):
+            if f.is_file():
+                h.update(f.relative_to(root).as_posix().encode())
+                h.update(f.read_bytes())
+        _static_v = h.hexdigest()[:10]
+    return _static_v
+
+
+@app.after_request
+def version_static_urls(resp):
+    # done on the way out, so pages already stored in the cache get it too
+    if resp.mimetype == "text/html" and not resp.direct_passthrough:
+        v = b"?v=" + static_version().encode()
+        resp.set_data(_STATIC_REF.sub(lambda m: m.group(1) + m.group(2) + v, resp.get_data()))
+    return resp
 
 
 @app.route("/")
