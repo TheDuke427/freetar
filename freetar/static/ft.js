@@ -283,3 +283,58 @@
 
   sync().catch(() => {});
 })();
+
+/* sort control for the favorites / search results table */
+(function () {
+  const body = document.querySelector("#results tbody");
+  const wrap = document.querySelector(".table-responsive");
+  if (!body || !wrap || body.children.length < 2) return;
+
+  const home = window.location.pathname === "/";
+  const KEY = "ft_sort_home";
+  const MODES = ["default", "artist", "song"];
+  const original = Array.from(body.children);
+
+  const text = (row, cls) => {
+    const el = row.querySelector("td." + cls);
+    return (el ? el.textContent : "").replace(/\s+/g, " ").trim();
+  };
+  const artistKey = (row) => text(row, "artist").replace(/^the\s+/i, "");
+  const cmp = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+  function apply(mode) {
+    const rows = original.slice();
+    if (mode === "artist") {
+      rows.sort((a, b) => cmp(artistKey(a), artistKey(b)) || cmp(text(a, "song"), text(b, "song")));
+    } else if (mode === "song") {
+      rows.sort((a, b) => cmp(text(a, "song"), text(b, "song")) || cmp(artistKey(a), artistKey(b)));
+    }
+    rows.forEach((r) => body.appendChild(r));
+  }
+
+  const bar = document.createElement("div");
+  bar.className = "ft-sortbar d-print-none";
+  bar.innerHTML =
+    '<label for="ft-sort">Sort by</label>' +
+    '<select id="ft-sort" class="form-select form-select-sm">' +
+    '<option value="default">Default</option>' +
+    '<option value="artist">Artist</option>' +
+    '<option value="song">Song</option></select>';
+  wrap.parentNode.insertBefore(bar, wrap);
+
+  const sel = bar.querySelector("select");
+  let saved = "default";
+  if (home) {
+    try { saved = localStorage.getItem(KEY) || "default"; } catch (e) {}
+  }
+  if (!MODES.includes(saved)) saved = "default";
+  sel.value = saved;
+  apply(saved);
+
+  sel.addEventListener("change", () => {
+    apply(sel.value);
+    if (home) {
+      try { localStorage.setItem(KEY, sel.value); } catch (e) {}
+    }
+  });
+})();

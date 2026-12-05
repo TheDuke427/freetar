@@ -160,3 +160,14 @@ details summary { cursor: pointer; }
 .ft-pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
 .ft-pop-nav { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; color: var(--bs-secondary-color); }
 .ft-pop-nav button { border: 0; background: none; color: inherit; font-size: 1.3rem; line-height: 1; padding: 0 0.4rem; cursor: pointer; }
+
+/* sort control */
+.ft-sortbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+}
+.ft-sortbar select { width: auto; }
