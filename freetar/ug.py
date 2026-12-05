@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from .utils import FreetarError
 
 UPSTREAM_TIMEOUT = (3.05, 10)  # (connect, read)
-LOCAL_MODE = os.environ.get("FREETAR_LOCAL") == "1"
+LOCAL_MODE = True  # fork: always fetch directly from Ultimate Guitar
 REQUEST_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
                   "AppleWebKit/537.36 (KHTML, like Gecko) "
