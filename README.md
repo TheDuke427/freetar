@@ -27,7 +27,6 @@ Modified from Freetar starting December 2026.
 - New stylesheet: system font, amber chords, a logo in the navbar, and a toolbar that stays pinned while you scroll a tab.
 - Search results and favorites turn into cards on phones, with a proper pager and an empty state.
 - Sort favorites and search results by artist or song.
-- Removed the "View on Ultimate Guitar" link.
 
 **Privacy and networking**
 - Direct mode only. TabStash always fetches from Ultimate Guitar itself and never uses the maintainer's proxy (`LOCAL_MODE` is hard-coded on).
