@@ -10,14 +10,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <meta name="description" content="freetar is an open source alternative frontend to ultimate-guitar.com. Search for your chords/tabs hosted on Ultimate Guitar. View them in a simple design. You can save them for later in your favorites without having an account." />
-  <meta name="keywords" content="freetar guitar chords tabs ultimate-guitar" />
+  <meta name="description" content="TabStash is an open source alternative frontend to ultimate-guitar.com. Search for your chords/tabs hosted on Ultimate Guitar. View them in a simple design. You can save them for later in your favorites without having an account." />
+  <meta name="keywords" content="tabstash guitar chords tabs ultimate-guitar" />
   {{ macros.nodinex_on_favs() }}
 
-  <meta property="og:title" content=freetar - guitar chords from Ultimate Guitar>
-  <meta property="og:site_name" content=freetar>
-  <meta property="og:url" content=https://freetar.de>
-  <meta property="og:description" content=freetar is an alternative frontend for ultimate-guitar.com>
+  <meta property="og:title" content="TabStash - guitar chords from Ultimate Guitar">
+  <meta property="og:site_name" content="TabStash">
+  <meta property="og:description" content="TabStash is an alternative frontend for ultimate-guitar.com">
   <meta property="og:type" content=website>
   <meta property="og:image" content=https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/my-guitar-tabs.png>
 
@@ -25,7 +24,7 @@
   <link href="/static/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="/static/custom.css" rel="stylesheet">
   <script src="/static/ft.js" defer></script>
-  <title>{{ title or "Freetar - guitar chords from Ultimate Guitar" }}</title>
+  <title>{{ title or "TabStash - guitar chords from Ultimate Guitar" }}</title>
   <link rel="icon" type="image/png" href="/static/guitar.png" />
   <script>
     (function () {
@@ -42,7 +41,7 @@
 
   <nav class="mb-2 navbar navbar-expand-lg bg-body-tertiary d-print-none">
     <div class="container d-flex" style="flex-wrap: nowrap;">
-      <a class="navbar-brand" href="/"><img src="/static/guitar.png" alt="" class="ft-logo"><span class="ft-brand-text">Freetar</span></a>
+      <a class="navbar-brand" href="/"><img src="/static/guitar.png" alt="" class="ft-logo"><span class="ft-brand-text">TabStash</span></a>
       <form class="d-flex w-50" method="GET" action="/search">
           {% if search_term %}
             <input required class="form-control me-2" name="search_term" type="search" value="{{ search_term }}" aria-label="Search">

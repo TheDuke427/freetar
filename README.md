@@ -1,91 +1,175 @@
-# freetar - an open source alternative front-end to ultimate-guitar.com
+<p align="center">
+  <img src="freetar/static/guitar.png" width="96" alt="TabStash logo">
+</p>
 
-This is like [Invidious](https://invidious.io/) but only for [Ultimate Guitar](https://www.ultimate-guitar.com/).  
+# TabStash
 
-## Instances
-- https://freetar.de
-- https://freetar.habedieeh.re
-- https://tabs.adast.dk
-- https://tabs.utilibre.org
+A self-hosted frontend for Ultimate Guitar chords and tabs. Search, read, transpose, and keep favorites, with no account and no ads.
 
-## Features
-- no ads, popups, AI, blockchain. Just a simple design
-- search for tabs and view them
-- save your favorite chords as favs (everything is stored in session storage (not send to the server), no account needed)
-- dark mode
-- auto scroll
-- useful for printing chords
-- show chords
-- prvent screen from turning off (using WakeLock API)
+TabStash is a fork of [Freetar](https://github.com/kmille/freetar) by kmille. The idea and the Ultimate Guitar scraper are theirs. Everything under [What's different](#whats-different) is mine. The original README is [here](https://github.com/kmille/freetar#readme).
 
-## How to use it
+> Not affiliated with Ultimate Guitar, the Freetar author, or the unrelated "Tab Stash" browser extensions.
 
-After successful installation, there is an executable called `freetar` in the PATH. Execute it without parameters and it listens on 0.0.0.0:22000. You can specify a custom listen host or port by using environment variables. 
+## What's different
 
-## Environment variables
+Modified from Freetar starting December 2026.
 
-* `DEBUG=1` to get debug output
-* `FREETAR_HOST`
-* `FREETAR_PORT`
-* `FREETAR_CACHING` (`ram` (default) for memory caching, use `off` for developing/debugging, `disk` for disk cache)
-* `FREETAR_CACHE_TIMEOUT` (how log should tabs be cached in memory, reduces the requests to Ultimate Guitar, defaults to 0 (inifnity), only needed if `ram` or `disk` caching is used)
-* `CACHE_THRESHOLD` amount of files to cache, default 100000
-* `FREETAR_CACHE_DIR` (location of disk cache, defaults to /tmp)
-* `FREETAR_LOCAL=1` fetches directly from Ultimate Guitar instead of the public Freetar proxies.
+**Chords**
+- Chord diagrams are drawn as SVG from Ultimate Guitar's own data. Barres, open and muted strings, finger numbers, and the base fret are all shown. "Show chords" uses the same drawing.
+- Tap any chord in a tab to open a popup diagram. Use the arrows to step through alternate fingerings. There is no diagram while a tab is transposed.
+- Transposing keeps your spelling. A flat stays a flat, a sharp stays a sharp, and plain notes follow the rest of the tab.
 
-**PyPi**  
-Package: https://pypi.org/project/freetar/
+**Favorites**
+- Favorites live on the server (`favorites.json` in the data directory), so they follow you across devices.
+- A browser's first sync merges its local favorites into the server's list. After that, the server wins. Export and import still work.
 
-```
-pip install freetar
-```
+**Interface**
+- New stylesheet: system font, amber chords, a logo in the navbar, and a toolbar that stays pinned while you scroll a tab.
+- Search results and favorites turn into cards on phones, with a proper pager and an empty state.
+- Sort favorites and search results by artist or song.
+- Removed the "View on Ultimate Guitar" link.
 
-**Docker**  
-Image: https://hub.docker.com/r/kmille2/freetar  
-Port: 22000
+**Privacy and networking**
+- Direct mode only. TabStash always fetches from Ultimate Guitar itself and never uses the maintainer's proxy (`LOCAL_MODE` is hard-coded on).
+- Optional VPN setup with gluetun and Proton, see [below](#run-it-through-a-vpn-gluetun).
 
-```shell
-sudo docker pull kmille2/freetar
-sudo docker run -p 127.0.0.1:22000:22000 kmille2/freetar
-```
+**Fixes**
+- Autoscroll no longer restarts when you tap the speed arrows after turning it off.
+- Your saved light or dark choice now beats the system theme.
+- Importing favorites no longer reloads the page before the file is read.
 
-Or use Docker compose:
+**Housekeeping**
+- Static files carry a content-hash version (`?v=...`), so a deploy shows up on every device without a hard refresh.
+- A GitHub Actions workflow builds the image and publishes it to GHCR on every push to `custom-ui`.
 
-```shell
-sudo docker compose up -d
-```
+## Run it
 
-Set a custom bind port with the environment variable `FREETAR_PORT`. If you use disk cache, the mounted directory needs to be `chown 1000:1000` .
+~~bash
+mkdir -p tabstash/cache tabstash/data && cd tabstash
+chown 1000:1000 cache data
+~~
 
-You can also build and run the local repository instead of pulling from Docker Hub:
+`docker-compose.yml`:
 
-```shell
-docker compose build
-docker compose up -d
-```
+~~yaml
+services:
+  tabstash:
+    image: ghcr.io/theduke427/tabstash:latest
+    container_name: tabstash
+    restart: unless-stopped
+    ports:
+      - "22000:22000"
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - ALL
+    read_only: true
+    environment:
+      - FREETAR_CACHING=disk
+      - FREETAR_CACHE_DIR=/cache
+    volumes:
+      - ./cache:/cache
+      - ./data:/data
+~~
 
+Run `docker compose up -d` and open `http://<host>:22000`. Back up `data/favorites.json`.
 
-### Dev environment
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/). Then:
-```bash
-FREETAR_CACHING=off uv run freetar/backend.py  # dev server
-FREETAR_CACHING=off uv run freetar # production server
-vim freetar/*.py
-Visit localhost:22000 in browser
+## Run it through a VPN (gluetun)
 
-# static files: freetar/static/*
-# html templates: freetar/templates/*
-```
+TabStash shares gluetun's network, so all its traffic leaves through the VPN. This example uses Proton with WireGuard.
 
-## Future work
+~~yaml
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "22000:22000"
+    environment:
+      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WG_PRIVATE_KEY}
+      - SERVER_COUNTRIES=United States
+      - FIREWALL_INPUT_PORTS=22000
+      - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24  # your LAN
 
-- improve UX on mobile devices
-- package it as PGA (Progressive Web App)
-- ~~share chords (qr code)?~~ (done by #12 with export/import functionality)
-- save favs encrypted server side?
-- ~~Browser Extension like [Invidious Redirection](https://addons.mozilla.org/en-US/firefox/addon/invidious-redirection/)~~ ([done](https://github.com/libredirect/browser_extension/issues/942))
-- show qr code to quickly share a tab?
+  tabstash:
+    image: ghcr.io/theduke427/tabstash:latest
+    container_name: tabstash
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - ALL
+    read_only: true
+    environment:
+      - FREETAR_CACHING=disk
+      - FREETAR_CACHE_DIR=/cache
+    volumes:
+      - ./cache:/cache
+      - ./data:/data
+~~
 
-## Contributions
+- Put your key in a `.env` file as `WG_PRIVATE_KEY`. For Proton, create a WireGuard config in your account and copy the `PrivateKey` value.
+- Port 22000 is published on gluetun, because TabStash has no network of its own.
+- Set `FIREWALL_OUTBOUND_SUBNETS` to your LAN range, or replies to your devices go out through the VPN and the page never loads.
+- In a Proxmox LXC, pass `/dev/net/tun` through to the container first.
+- Other VPN providers use different variables. See the gluetun wiki.
 
-Feel free to contribute, but please create an issue before with a proposal of the feature. I don't want freetar to be bloated (neither UI nor functionality).
+## Configuration
+
+Environment variables. The `FREETAR_` prefix is unchanged from upstream.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FREETAR_HOST` | `0.0.0.0` | Address to listen on |
+| `FREETAR_PORT` | `22000` | Port to listen on |
+| `FREETAR_CACHING` | `ram` | `ram`, `disk`, or `off` |
+| `FREETAR_CACHE_DIR` | `/tmp` | Where `disk` caching writes |
+| `FREETAR_CACHE_TIMEOUT` | `0` | Seconds before a cached page expires. `0` means never |
+| `FREETAR_CACHE_THRESHOLD` | `100000` | Maximum number of cached items |
+| `FREETAR_DATA_DIR` | `/data` | Where `favorites.json` lives |
+| `THREADS` | `4` | Server threads |
+| `DEBUG` | unset | `1` turns on debug logging |
+
+Tab and search pages are cached as finished HTML. After an upgrade, clear the cache directory if old pages still look old.
+
+## Development
+
+~~bash
+git clone git@github.com:TheDuke427/tabstash.git
+cd tabstash
+FREETAR_CACHING=off FREETAR_DATA_DIR=/tmp/ts-data uv run freetar/backend.py
+~~
+
+Open `http://localhost:22000`. UI work lives in `freetar/templates` and `freetar/static` (`custom.css`, `ft.js`). The Python package is still called `freetar` on purpose, so merging upstream stays easy.
+
+To pull in upstream changes:
+
+~~bash
+git remote add upstream https://github.com/kmille/freetar.git
+git fetch upstream
+git checkout main && git merge --ff-only upstream/main
+git checkout custom-ui && git rebase main
+~~
+
+## Credits
+
+- [Freetar](https://github.com/kmille/freetar) by kmille and contributors. This project exists because of it.
+- Chord and tab data comes live from Ultimate Guitar. The tabs belong to their authors and to Ultimate Guitar.
+- The interface uses Bootstrap, bundled in `freetar/static/bootstrap`.
+- Logo: the `my-guitar-tabs` icon from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Check that repo for its license and who owns the artwork before reusing it.
+
+## License
+
+Same license as Freetar. See `LICENSE`.

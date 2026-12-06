@@ -111,7 +111,7 @@ def search():
         search_results = Search(search_term, page)
     return render_template("index.html",
                            search_term=search_term,
-                           title=f"Freetar - Search: {search_term}",
+                           title=f"TabStash - Search: {search_term}",
                            search_results=search_results)
 
 
